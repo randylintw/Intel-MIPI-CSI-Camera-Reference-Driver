@@ -277,6 +277,7 @@ Make sure the below ASL source files are at least a **subset** of your current h
 - [D457 GMSL 3D on MAX96724](../../acpi/ipu8/max96724_rs_d457.asl)
 - [LI ISX031 GMSL on MAX96724](../../acpi/ipu8/max96724_li_isx031.asl)
 - [Sensing ISX031 GMSL on MAX96724](../../acpi/ipu8/max96724_sensing_isx031.asl)
+- [Otobrite Otocam223 ISX031 GMSL on MAX96724](../../acpi/ipu8/max96724_otobrite_isx031.asl)
 - [2D YUV + 2D YUV, 2D YUV + 3D YUV GMSL mix-and-match on MAX96724](../../acpi/ipu8/max96724_mixed.asl)
 - [2D RAW + 2D YUV, 2D YUV + 2D RAW GMSL mix-and-match on MAX96724](../../acpi/ipu8/max96724_mixed_d3_ar0234_isx031.asl)
 
