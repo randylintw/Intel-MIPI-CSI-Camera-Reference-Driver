@@ -271,7 +271,6 @@ static int __maybe_unused ar0820_resume(struct device *dev)
                         return -ETIMEDOUT;
                 }
         }
-unlock:
         mutex_unlock(&ar0820->mutex);
         return 0;
 }
@@ -319,25 +318,28 @@ static int ar0820_get_frame_desc(struct v4l2_subdev *subdev,
         unsigned int pad, struct v4l2_mbus_frame_desc *desc)
 {
         struct ar0820 *ar0820 = to_ar0820(subdev);
-	unsigned int i;
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 10, 0)
         desc->type = V4L2_MBUS_FRAME_DESC_TYPE_CSI2;
-#endif
-        desc->num_entries = V4L2_FRAME_DESC_ENTRY_MAX;
+        desc->num_entries = 1;
+        desc->entry[0].flags = V4L2_MBUS_FRAME_DESC_FL_LEN_MAX;
+        desc->entry[0].stream = 0;
+        desc->entry[0].pixelcode = ar0820->cur_mode->code;
+        desc->entry[0].length = 0;
+        desc->entry[0].bus.csi2.vc = 0;
+        desc->entry[0].bus.csi2.dt = ar0820_mbus_code_to_mipi(ar0820->cur_mode->code);
+#else
+        unsigned int i;
 
+        desc->num_entries = V4L2_FRAME_DESC_ENTRY_MAX;
         for (i = 0; i < desc->num_entries; i++) {
                 desc->entry[i].flags = 0;
                 desc->entry[i].pixelcode = MEDIA_BUS_FMT_FIXED;
                 desc->entry[i].length = 0;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 10, 0)
-                desc->entry[i].stream = i;
-                desc->entry[i].bus.csi2.vc = i;
-                desc->entry[i].bus.csi2.dt = ar0820_mbus_code_to_mipi(ar0820->cur_mode->code);
-#endif
         }
+#endif
 
-	return 0;
+        return 0;
 }
 
 static int ar0820_set_format(struct v4l2_subdev *subdev,
@@ -479,6 +481,7 @@ static void ar0820_remove(struct i2c_client *client)
         dev_dbg(&client->dev, "%s: Enter", __func__);
 
         v4l2_async_unregister_subdev(sd);
+        v4l2_subdev_cleanup(sd);
         media_entity_cleanup(&sd->entity);
         mutex_destroy(&ar0820->mutex);
         pm_runtime_disable(&client->dev);
@@ -566,6 +569,12 @@ static int ar0820_probe(struct i2c_client *client)
 
         mutex_init(&ar0820->mutex);
 
+        ret = v4l2_subdev_init_finalize(&ar0820->sd);
+        if (ret) {
+                dev_err(&client->dev, "failed to finalize subdev: %d", ret);
+                goto probe_error_media_entity_cleanup;
+        }
+
         ar0820->pre_mode = &supported_modes[0];
         ar0820->cur_mode = ar0820->pre_mode;
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 13, 0)
@@ -576,7 +585,7 @@ static int ar0820_probe(struct i2c_client *client)
         if (ret < 0) {
                 dev_err(&client->dev, "failed to register V4L2 subdev: %d",
                         ret);
-                goto probe_error_media_entity_cleanup;
+                goto probe_error_subdev_cleanup;
         }
 
         /*
@@ -591,6 +600,8 @@ static int ar0820_probe(struct i2c_client *client)
 	
         return 0;
 
+probe_error_subdev_cleanup:
+        v4l2_subdev_cleanup(&ar0820->sd);
 probe_error_media_entity_cleanup:
         media_entity_cleanup(&ar0820->sd.entity);
         mutex_destroy(&ar0820->mutex);
@@ -608,10 +619,17 @@ static const struct i2c_device_id ar0820_id_table[] = {
 };
 MODULE_DEVICE_TABLE(i2c, ar0820_id_table);
 
+static const struct acpi_device_id ar0820_acpi_ids[] = {
+        { "AR0820" },
+        { /* sentinel */ },
+};
+MODULE_DEVICE_TABLE(acpi, ar0820_acpi_ids);
+
 static struct i2c_driver ar0820_i2c_driver = {
         .driver = {
                 .name = "ar0820",
                 .pm = &ar0820_pm_ops,
+                .acpi_match_table = ar0820_acpi_ids,
         },
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 6, 0)
         .probe_new = ar0820_probe,

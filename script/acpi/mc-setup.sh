@@ -86,12 +86,14 @@ declare -A SENSOR_MODEL=(
     [INTC10CD]=d4xx
     [INTC113C]=isx031
     [INTC10C0]=ar0234
+    [AR0820]=ar0820
     [OVTI13B1]=ov13b10
 )
 declare -A SENSOR_PREFIX=(
     [INTC10CD]="DS5 mux"
     [INTC113C]="isx031"
     [INTC10C0]="ar0234"
+    [AR0820]="ar0820"
     [OVTI13B1]="ov13b10"
 )
 
@@ -131,7 +133,7 @@ declare -A MODEL_DEFAULT_STREAMS=(
 
 fixed_stream_for_model() {
     case "$1" in
-        isx031|ar0234|ov13b10) echo single ;;
+        isx031|ar0234|ar0820|ov13b10) echo single ;;
         *) return 1 ;;
     esac
 }
@@ -773,6 +775,7 @@ sensor_entity_pad() {
         d4xx)   SENSOR_ENTITY="D4XX ${stream} ${cam}"; SENSOR_PAD=0; SENSOR_SID=0 ;;
         isx031) SENSOR_ENTITY="isx031 ${cam}"; SENSOR_PAD=0; SENSOR_SID=$sid ;;
         ar0234) SENSOR_ENTITY="ar0234 ${cam}"; SENSOR_PAD=0; SENSOR_SID=$sid ;;
+        ar0820) SENSOR_ENTITY="ar0820 ${cam}"; SENSOR_PAD=0; SENSOR_SID=$sid ;;
         ov13b10) SENSOR_ENTITY="ov13b10 ${cam}"; SENSOR_PAD=0; SENSOR_SID=0 ;;
         *) return 1 ;;
     esac
@@ -1505,7 +1508,7 @@ for k in "${!CFG_LINKS[@]}"; do
 
             unset is_selected
             ;;
-        isx031|ar0234)
+        isx031|ar0234|ar0820)
             ser_route_parts=()
             for s in "${sel_streams[@]}"; do
                 sid=${STREAM_NODE[$s]}
@@ -1572,6 +1575,9 @@ for k in "${!CFG_LINKS[@]}"; do
                 ;;
             ar0234)
                 mc_v "\"ar0234 ${cam}\":0/${sid} [fmt:${fmt}/${size} field:none]"
+                ;;
+            ar0820)
+                mc_v "\"ar0820 ${cam}\":0/${sid} [fmt:${fmt}/${size} field:none]"
                 ;;
             ov13b10)
                 mc_v "\"ov13b10 ${cam}\":0/${sid} [fmt:${fmt}/${size} field:none]"
